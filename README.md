@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Travel Safety Risk Prediction System
 
 Production-ready web application for centralized travel safety intelligence, built phase by phase.
@@ -280,3 +281,6 @@ All dashboard endpoints require authentication.
 - `client/src/pages/Account.jsx`: Dashboard UI connected to live backend data.
 
 Destination searches and destination detail views now create recent-search records for the logged-in user.
+=======
+# Travel-Safety-Risk-System
+>>>>>>> 1973e7a122ba7b464528a4b053403471936ad0bc
