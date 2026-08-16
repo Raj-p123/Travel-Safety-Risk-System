@@ -1,0 +1,70 @@
+# Walkthrough - Risk Trend & History Phase
+
+The **Risk Trend / History Phase** has been implemented, connected, and verified end-to-end.
+
+---
+
+## What Was Implemented
+
+### 1. Risk Snapshot Persistence & Historical Aggregation (`server/services/riskService.js`)
+- **Timestamped Snapshots**: Each dynamic destination risk calculation is saved into the MongoDB `RiskSnapshot` collection with its category scores, overall risk score, safety score, risk level, and `createdAt` timestamp.
+- **Historical Querying (`fetchRiskTrendForCity`)**:
+  - Automatically queries historical risk snapshots for the destination sorted chronologically.
+  - Generates time-series data points containing `{ timestamp, safetyScore (0-100), riskScore (0-100), riskLevel }`.
+  - Determines availability: if `snapshots.length < 2`, returns `available: false` with the user-friendly message `"Not enough historical data yet"`.
+
+### 2. Risk Trend Line Chart Component (`client/src/components/RiskTrendChart.jsx`)
+- **Responsive SVG Canvas**: Fluid viewBox (640x220) that scales seamlessly across all desktop, tablet, and mobile viewports.
+- **Y-Axis**: Clear gridlines and labels from `0` to `100` (`100`, `75`, `50`, `25`, `0`).
+- **X-Axis**: Dynamic date/time stamps formatted for each recorded historical snapshot.
+- **Visual Styling**:
+  - Vibrant blue stroke line with subtle curved styling.
+  - Soft gradient area fill under the trend line.
+  - Interactive data point circles with hover states.
+  - Floating tooltip displaying `Safety Score: XX/100 • Timestamp • Risk Level Badge`.
+  - Summary stat badges showing Latest Score, Average Score, and Historical Range.
+- **Clean Empty State**: If history is insufficient, displays a clean card with `<FaInfoCircle />` and the message `"Not enough historical data yet"`.
+
+### 3. Integrated into Dashboard Pages
+- Integrated into `RiskDashboardHome.jsx` (`/risk-dashboard`).
+- Integrated into `RiskDashboard.jsx` (`/risk-dashboard/:id`).
+- Added responsive styling in `client/src/styles.css`.
+
+---
+
+## Verification Results
+
+### Automated Test: `scratch/test_risk_trend.js`
+
+```
+=== RISK TREND / HISTORY PHASE VERIFICATION ===
+
+✓ Connected to MongoDB
+Current existing snapshots for Delhi: 31
+
+--- 1. Querying Dynamic Risk Dashboard for Delhi ---
+✓ Dashboard calculated for Delhi, IN
+   - Current Overall Risk Score:   40/100
+   - Current Overall Safety Score: 60/100
+   - Current Risk Level:          MODERATE
+   - Risk Trend Available:        true
+   - Risk Trend Message:          None (Sufficient History)
+   - History Snapshots Count:     30
+
+✓ Multiple snapshots found! Historical Points:
+     1. Time: 2026-08-08T11:46:38.374Z | Safety Score: 55/100 | Risk: 45/100 (MODERATE)
+     ...
+     30. Time: 2026-08-16T08:47:53.230Z | Safety Score: 60/100 | Risk: 40/100 (MODERATE)
+
+--- 2. Testing Insufficient History with a Fresh City ---
+✓ Single snapshot result for new city:
+   - Available: false (Expected: false)
+   - Message:   "Not enough historical data yet" (Expected: "Not enough historical data yet")
+✓ Cleaned up test isolated city snapshot.
+
+=== ALL RISK TREND VERIFICATION CHECKS PASSED! ===
+```
+
+### Client Production Build
+- `✓ 535 modules transformed`
+- `✓ built in 8.61s` with 0 errors

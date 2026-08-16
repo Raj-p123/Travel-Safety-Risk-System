@@ -1,0 +1,108 @@
+const express = require('express');
+const cors = require('cors');
+const cookieParser = require('cookie-parser');
+const helmet = require('helmet');
+const morgan = require('morgan');
+
+const adminRoutes = require('./routes/adminRoutes');
+const airQualityRoutes = require('./routes/airQualityRoutes');
+const authRoutes = require('./routes/authRoutes');
+const countryRoutes = require('./routes/countryRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
+const destinationRoutes = require('./routes/destinationRoutes');
+const disasterRoutes = require('./routes/disasterRoutes');
+const emergencyRoutes = require('./routes/emergencyRoutes');
+const healthRoutes = require('./routes/healthRoutes');
+const newsRoutes = require('./routes/newsRoutes');
+const riskRoutes = require('./routes/riskRoutes');
+const savedPlaceRoutes = require('./routes/savedPlaceRoutes');
+const travelOptionsRoutes = require('./routes/travelOptionsRoutes');
+const tripRoutes = require('./routes/tripRoutes');
+const weatherRoutes = require('./routes/weatherRoutes');
+
+const app = express();
+
+app.use(helmet());
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    credentials: true
+  })
+);
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
+
+if (process.env.NODE_ENV !== 'production') {
+  app.use(morgan('dev'));
+}
+
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'Travel Safety Risk API is running'
+  });
+});
+
+app.use('/api/admin', adminRoutes);
+app.use('/api/air-quality', airQualityRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/country', countryRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/destinations', destinationRoutes);
+app.use('/api/disasters', disasterRoutes);
+app.use('/api/emergency-contacts', emergencyRoutes);
+app.use('/api/health-advisory', healthRoutes);
+app.use('/api/news', newsRoutes);
+app.use('/api/risk', riskRoutes);
+app.use('/api/risks', riskRoutes);
+app.use('/api/saved-places', savedPlaceRoutes);
+app.use('/api/travel-options', travelOptionsRoutes);
+app.use('/api/trips', tripRoutes);
+app.use('/api/weather', weatherRoutes);
+
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: 'Route not found'
+  });
+});
+
+app.use((error, req, res, next) => {
+  let statusCode = error.statusCode || 500;
+  let message = error.message || 'Internal server error';
+  let errors;
+
+  if (error.code === 11000) {
+    statusCode = 409;
+    message = 'A record with this value already exists';
+  }
+
+  if (error.name === 'ValidationError') {
+    statusCode = 400;
+    message = 'Validation failed';
+    errors = Object.values(error.errors).map((validationError) => ({
+      field: validationError.path,
+      message: validationError.message
+    }));
+  }
+
+  if (error.name === 'JsonWebTokenError') {
+    statusCode = 401;
+    message = 'Invalid authentication token';
+  }
+
+  if (error.name === 'TokenExpiredError') {
+    statusCode = 401;
+    message = 'Authentication token has expired';
+  }
+
+  res.status(statusCode).json({
+    success: false,
+    message,
+    ...(errors && { errors }),
+    ...(process.env.NODE_ENV !== 'production' && { stack: error.stack })
+  });
+});
+
+module.exports = app;
