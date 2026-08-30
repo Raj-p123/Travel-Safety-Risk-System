@@ -2,22 +2,31 @@ const axios = require('axios');
 
 const AppError = require('../utils/appError');
 
-const REST_COUNTRIES_BASE_URL = 'https://restcountries.com/v3.1';
+const OPEN_COUNTRIES_URL =
+  'https://raw.githubusercontent.com/mledoze/countries/master/countries.json';
+
+let cachedCountriesList = null;
+let lastFetchTimestamp = 0;
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 const formatCurrencies = (currencies = {}) => {
   if (Array.isArray(currencies)) {
     return currencies.map((currency) => ({
-      code: currency.code,
-      name: currency.name,
-      symbol: currency.symbol
+      code: currency.code || currency.name,
+      name: currency.name || currency.code,
+      symbol: currency.symbol || ''
     }));
   }
 
-  return Object.entries(currencies).map(([code, currency]) => ({
-    code,
-    name: currency.name,
-    symbol: currency.symbol
-  }));
+  if (typeof currencies === 'object' && currencies !== null) {
+    return Object.entries(currencies).map(([code, currency]) => ({
+      code,
+      name: currency.name || code,
+      symbol: currency.symbol || ''
+    }));
+  }
+
+  return [];
 };
 
 const formatLanguages = (languages = {}) => {
@@ -27,29 +36,32 @@ const formatLanguages = (languages = {}) => {
       .filter(Boolean);
   }
 
-  return Object.values(languages);
-};
-
-const selectCountryPayload = (data) => {
-  if (data?.errors?.length) {
-    const message = data.errors.map((error) => error.message).join(' ');
-    throw new AppError(message || 'Country information service returned an error', 503);
+  if (typeof languages === 'object' && languages !== null) {
+    return Object.values(languages);
   }
 
-  if (data?.data?.objects?.length) {
-    return data.data.objects[0];
-  }
-
-  if (Array.isArray(data)) {
-    return data[0];
-  }
-
-  return data;
+  return [];
 };
 
 const isCountryCode = (value) => /^[a-z]{2,3}$/i.test(value);
 
 const FALLBACK_COUNTRIES = {
+  NP: {
+    countryName: 'Nepal',
+    officialName: 'Federal Democratic Republic of Nepal',
+    capital: 'Kathmandu',
+    currency: [{ code: 'NPR', name: 'Nepalese rupee', symbol: '₨' }],
+    languages: ['Nepali'],
+    population: 29136808,
+    region: 'Asia',
+    subregion: 'Southern Asia',
+    timezone: ['UTC+05:45'],
+    timeZone: ['UTC+05:45'],
+    callingCode: '+977',
+    flag: 'https://flagcdn.com/w320/np.png',
+    flagAlt: 'Nepal flag',
+    countryCode: 'NP'
+  },
   IN: {
     countryName: 'India',
     officialName: 'Republic of India',
@@ -60,8 +72,11 @@ const FALLBACK_COUNTRIES = {
     region: 'Asia',
     subregion: 'Southern Asia',
     timezone: ['UTC+05:30'],
+    timeZone: ['UTC+05:30'],
     callingCode: '+91',
-    flag: 'https://flagcdn.com/w320/in.png'
+    flag: 'https://flagcdn.com/w320/in.png',
+    flagAlt: 'India flag',
+    countryCode: 'IN'
   },
   US: {
     countryName: 'United States',
@@ -73,8 +88,11 @@ const FALLBACK_COUNTRIES = {
     region: 'Americas',
     subregion: 'North America',
     timezone: ['UTC-05:00', 'UTC-06:00', 'UTC-07:00', 'UTC-08:00'],
+    timeZone: ['UTC-05:00', 'UTC-06:00', 'UTC-07:00', 'UTC-08:00'],
     callingCode: '+1',
-    flag: 'https://flagcdn.com/w320/us.png'
+    flag: 'https://flagcdn.com/w320/us.png',
+    flagAlt: 'United States flag',
+    countryCode: 'US'
   },
   JP: {
     countryName: 'Japan',
@@ -86,8 +104,11 @@ const FALLBACK_COUNTRIES = {
     region: 'Asia',
     subregion: 'Eastern Asia',
     timezone: ['UTC+09:00'],
+    timeZone: ['UTC+09:00'],
     callingCode: '+81',
-    flag: 'https://flagcdn.com/w320/jp.png'
+    flag: 'https://flagcdn.com/w320/jp.png',
+    flagAlt: 'Japan flag',
+    countryCode: 'JP'
   },
   FR: {
     countryName: 'France',
@@ -99,8 +120,11 @@ const FALLBACK_COUNTRIES = {
     region: 'Europe',
     subregion: 'Western Europe',
     timezone: ['UTC+01:00'],
+    timeZone: ['UTC+01:00'],
     callingCode: '+33',
-    flag: 'https://flagcdn.com/w320/fr.png'
+    flag: 'https://flagcdn.com/w320/fr.png',
+    flagAlt: 'France flag',
+    countryCode: 'FR'
   },
   GB: {
     countryName: 'United Kingdom',
@@ -112,8 +136,11 @@ const FALLBACK_COUNTRIES = {
     region: 'Europe',
     subregion: 'Northern Europe',
     timezone: ['UTC+00:00'],
+    timeZone: ['UTC+00:00'],
     callingCode: '+44',
-    flag: 'https://flagcdn.com/w320/gb.png'
+    flag: 'https://flagcdn.com/w320/gb.png',
+    flagAlt: 'United Kingdom flag',
+    countryCode: 'GB'
   },
   DE: {
     countryName: 'Germany',
@@ -125,8 +152,11 @@ const FALLBACK_COUNTRIES = {
     region: 'Europe',
     subregion: 'Western Europe',
     timezone: ['UTC+01:00'],
+    timeZone: ['UTC+01:00'],
     callingCode: '+49',
-    flag: 'https://flagcdn.com/w320/de.png'
+    flag: 'https://flagcdn.com/w320/de.png',
+    flagAlt: 'Germany flag',
+    countryCode: 'DE'
   },
   TH: {
     countryName: 'Thailand',
@@ -138,8 +168,11 @@ const FALLBACK_COUNTRIES = {
     region: 'Asia',
     subregion: 'South-Eastern Asia',
     timezone: ['UTC+07:00'],
+    timeZone: ['UTC+07:00'],
     callingCode: '+66',
-    flag: 'https://flagcdn.com/w320/th.png'
+    flag: 'https://flagcdn.com/w320/th.png',
+    flagAlt: 'Thailand flag',
+    countryCode: 'TH'
   },
   SG: {
     countryName: 'Singapore',
@@ -151,8 +184,11 @@ const FALLBACK_COUNTRIES = {
     region: 'Asia',
     subregion: 'South-Eastern Asia',
     timezone: ['UTC+08:00'],
+    timeZone: ['UTC+08:00'],
     callingCode: '+65',
-    flag: 'https://flagcdn.com/w320/sg.png'
+    flag: 'https://flagcdn.com/w320/sg.png',
+    flagAlt: 'Singapore flag',
+    countryCode: 'SG'
   },
   AE: {
     countryName: 'United Arab Emirates',
@@ -164,8 +200,11 @@ const FALLBACK_COUNTRIES = {
     region: 'Asia',
     subregion: 'Western Asia',
     timezone: ['UTC+04:00'],
+    timeZone: ['UTC+04:00'],
     callingCode: '+971',
-    flag: 'https://flagcdn.com/w320/ae.png'
+    flag: 'https://flagcdn.com/w320/ae.png',
+    flagAlt: 'United Arab Emirates flag',
+    countryCode: 'AE'
   }
 };
 
@@ -178,56 +217,60 @@ const formatCallingCode = (idd = {}) => {
   return suffixes.map((suffix) => `${idd.root}${suffix}`).join(', ');
 };
 
-const mapCountryResponse = (payload, fallbackCode = null) => {
-  if (!payload?.name && !payload?.names) {
-    throw new AppError('Country information was not found in the API response', 502);
-  }
-
-  const countryName =
-    typeof payload.name === 'string'
-      ? payload.name
-      : payload.name?.common || payload.names?.common;
-  const officialName =
-    typeof payload.name === 'string'
-      ? payload.officialName || payload.name
-      : payload.name?.official || payload.names?.official || countryName;
-  const timezone = payload.timezones || [];
-  const capital = Array.isArray(payload.capital)
-    ? payload.capital[0] || 'Not available'
-    : payload.capital ||
-      payload.capitals?.find((capitalItem) => capitalItem.attributes?.primary)
-        ?.name ||
-      payload.capitals?.[0]?.name ||
-      'Not available';
-  const callingCode = payload.calling_codes?.length
-    ? payload.calling_codes.map((code) => `+${code}`).join(', ')
-    : formatCallingCode(payload.idd);
+const mapCountryPayload = (item, fallbackCode = null) => {
+  const code = item.cca2 || fallbackCode || '';
+  const countryName = item.name?.common || item.name || 'Unknown Country';
+  const officialName = item.name?.official || countryName;
+  const timezone = item.timezones || [];
+  const capital = Array.isArray(item.capital)
+    ? item.capital[0] || 'Not available'
+    : item.capital || 'Not available';
+  const callingCode = formatCallingCode(item.idd);
+  const flagUrl = code
+    ? `https://flagcdn.com/w320/${code.toLowerCase()}.png`
+    : item.flags?.png || item.flags?.svg || null;
 
   return {
     countryName,
     officialName,
-    flag:
-      payload.flags?.png ||
-      payload.flags?.svg ||
-      payload.flag?.url_png ||
-      payload.flag?.url_svg ||
-      payload.flag ||
-      null,
-    flagAlt:
-      payload.flags?.alt ||
-      payload.flag?.description ||
-      `${countryName || 'Country'} flag`,
+    flag: flagUrl,
+    flagAlt: `${countryName} flag`,
     capital,
-    currency: formatCurrencies(payload.currencies),
-    languages: formatLanguages(payload.languages),
-    population: payload.population,
-    region: payload.region || 'Not available',
-    subregion: payload.subregion || 'Not available',
+    currency: formatCurrencies(item.currencies),
+    languages: formatLanguages(item.languages),
+    population: item.population || 0,
+    region: item.region || 'Not available',
+    subregion: item.subregion || 'Not available',
     timezone,
     timeZone: timezone,
     callingCode,
-    countryCode: fallbackCode
+    countryCode: code.toUpperCase()
   };
+};
+
+const fetchAllCountriesDataset = async () => {
+  const now = Date.now();
+  if (cachedCountriesList && now - lastFetchTimestamp < CACHE_TTL_MS) {
+    return cachedCountriesList;
+  }
+
+  try {
+    const response = await axios.get(OPEN_COUNTRIES_URL, {
+      timeout: 8000
+    });
+
+    if (Array.isArray(response.data) && response.data.length > 0) {
+      cachedCountriesList = response.data;
+      lastFetchTimestamp = now;
+      return cachedCountriesList;
+    }
+  } catch (err) {
+    console.warn(
+      `[SafeRoute Country Service] Live dataset fetch notice: ${err.message}. Using cached or built-in dictionary.`
+    );
+  }
+
+  return cachedCountriesList || Object.values(FALLBACK_COUNTRIES);
 };
 
 const getCountryByName = async (country) => {
@@ -237,63 +280,76 @@ const getCountryByName = async (country) => {
     throw new AppError('Country query parameter is required', 400);
   }
 
-  const queryIsCountryCode = isCountryCode(query);
-  const endpoint = queryIsCountryCode
-    ? `${REST_COUNTRIES_BASE_URL}/alpha/${encodeURIComponent(query.toUpperCase())}`
-    : `${REST_COUNTRIES_BASE_URL}/name/${encodeURIComponent(query)}`;
-
   const uppercaseKey = query.toUpperCase();
-  const fallbackMatch =
-    FALLBACK_COUNTRIES[uppercaseKey] ||
-    Object.values(FALLBACK_COUNTRIES).find(
-      (c) =>
-        c.countryName.toLowerCase() === query.toLowerCase() ||
-        c.officialName.toLowerCase() === query.toLowerCase()
-    );
+  const queryIsCode = isCountryCode(query);
 
+  // 1. Check instant dictionary
+  if (FALLBACK_COUNTRIES[uppercaseKey]) {
+    return FALLBACK_COUNTRIES[uppercaseKey];
+  }
+
+  const dictionaryMatch = Object.values(FALLBACK_COUNTRIES).find(
+    (c) =>
+      c.countryName.toLowerCase() === query.toLowerCase() ||
+      c.officialName.toLowerCase() === query.toLowerCase()
+  );
+  if (dictionaryMatch) {
+    return dictionaryMatch;
+  }
+
+  // 2. Query open countries dataset
   try {
-    const response = await axios.get(endpoint, {
-      params: queryIsCountryCode ? {} : { fullText: true },
-      timeout: 8000
+    const allCountries = await fetchAllCountriesDataset();
+    const qLower = query.toLowerCase();
+
+    const match = allCountries.find((item) => {
+      if (item.cca2 && item.cca2.toUpperCase() === uppercaseKey) return true;
+      if (item.cca3 && item.cca3.toUpperCase() === uppercaseKey) return true;
+      if (item.name?.common && item.name.common.toLowerCase() === qLower) return true;
+      if (item.name?.official && item.name.official.toLowerCase() === qLower) return true;
+      if (
+        Array.isArray(item.altSpellings) &&
+        item.altSpellings.some((s) => s.toLowerCase() === qLower)
+      ) {
+        return true;
+      }
+      return false;
     });
 
-    const countryData = selectCountryPayload(response.data);
-
-    return mapCountryResponse(
-      countryData,
-      queryIsCountryCode ? query.toUpperCase() : null
-    );
-  } catch (error) {
-    if (fallbackMatch) {
-      return {
-        ...fallbackMatch,
-        flagAlt: `${fallbackMatch.countryName} flag`,
-        countryCode: queryIsCountryCode ? uppercaseKey : null
-      };
+    if (match) {
+      return mapCountryPayload(match, queryIsCode ? uppercaseKey : null);
     }
 
-    if (error.isOperational) {
-      throw error;
-    }
+    // Relaxed match (e.g. partial name match)
+    const partialMatch = allCountries.find((item) => {
+      const nameCommon = item.name?.common?.toLowerCase() || '';
+      return nameCommon.includes(qLower) || qLower.includes(nameCommon);
+    });
 
-    if (error.response?.status === 404) {
-      throw new AppError('Country not found. Please check the country name.', 404);
+    if (partialMatch) {
+      return mapCountryPayload(partialMatch, queryIsCode ? uppercaseKey : null);
     }
-
-    if (error.response?.status === 429) {
-      throw new AppError('Country information service rate limit exceeded. Please try again later.', 429);
-    }
-
-    if (error.response) {
-      throw new AppError('Country information service is currently unavailable', 503);
-    }
-
-    if (error.code === 'ECONNABORTED') {
-      throw new AppError('Country information request timed out. Please try again.', 504);
-    }
-
-    throw new AppError('Network error while contacting country information service. Please try again.', 503);
+  } catch (err) {
+    console.warn(`[SafeRoute Country Service] Dataset lookup warning: ${err.message}`);
   }
+
+  // 3. Fallback graceful empty representation rather than 503 breaking the page
+  return {
+    countryName: query,
+    officialName: query,
+    capital: 'Not available',
+    currency: [],
+    languages: [],
+    population: 0,
+    region: 'Not available',
+    subregion: 'Not available',
+    timezone: [],
+    timeZone: [],
+    callingCode: 'Not available',
+    flag: queryIsCode ? `https://flagcdn.com/w320/${query.toLowerCase()}.png` : null,
+    flagAlt: `${query} flag`,
+    countryCode: queryIsCode ? uppercaseKey : null
+  };
 };
 
 module.exports = {

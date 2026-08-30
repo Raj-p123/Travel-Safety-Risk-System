@@ -25,6 +25,7 @@ export const AuthProvider = ({ children }) => {
       const currentUser = await getCurrentUser();
       setUser(currentUser);
     } catch {
+      localStorage.removeItem('saferoute_token');
       setUser(null);
     } finally {
       setIsLoading(false);

@@ -12,8 +12,11 @@ router
   .get(tripController.getTrips)
   .post(tripController.createTrip);
 
+router.get('/reminders', tripController.getTripReminders);
+
 router
   .route('/:tripId')
+  .get(tripController.getTripById)
   .patch(tripController.updateTrip)
   .delete(tripController.deleteTrip);
 

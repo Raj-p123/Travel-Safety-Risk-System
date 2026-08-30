@@ -424,26 +424,39 @@ const fetchRiskTrendForCity = async (cityName) => {
 const getRiskDashboard = async (destinationId) => {
   await ensureSampleData();
 
-  const destination = await Destination.findById(destinationId);
+  let destination = null;
+  if (mongoose.Types.ObjectId.isValid(destinationId)) {
+    destination = await Destination.findById(destinationId);
+  }
 
   if (!destination) {
-    throw new AppError('Destination not found', 404);
+    destination = await Destination.findOne({
+      $or: [
+        { name: new RegExp(`^${destinationId}$`, 'i') },
+        { city: new RegExp(`^${destinationId}$`, 'i') }
+      ]
+    });
+  }
+
+  if (!destination) {
+    // Fall back to dynamic risk calculation for named city
+    return getDynamicRiskDashboard({ city: destinationId });
   }
 
   const [riskAlerts, weatherAlerts, healthAlerts, politicalAlerts] =
     await Promise.all([
       RiskAlert.find({
         $or: [
-          { destination: destinationId },
+          { destination: destination._id },
           { destinationName: new RegExp(`^${destination.name}$`, 'i') },
           { destinationName: 'Global' }
         ],
         status: 'Active',
         isActive: { $ne: false }
       }).sort({ issuedAt: -1 }),
-      WeatherAlert.find({ destination: destinationId }).sort({ issuedAt: -1 }),
-      HealthAlert.find({ destination: destinationId }).sort({ issuedAt: -1 }),
-      PoliticalAlert.find({ destination: destinationId }).sort({ issuedAt: -1 })
+      WeatherAlert.find({ destination: destination._id }).sort({ issuedAt: -1 }),
+      HealthAlert.find({ destination: destination._id }).sort({ issuedAt: -1 }),
+      PoliticalAlert.find({ destination: destination._id }).sort({ issuedAt: -1 })
     ]);
 
   const riskTrend = await fetchRiskTrendForCity(destination.name || destination.city);

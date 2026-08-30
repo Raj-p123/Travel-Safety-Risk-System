@@ -1,6 +1,8 @@
 const Trip = require('../models/Trip');
+const TripReminder = require('../models/TripReminder');
 const AppError = require('../utils/appError');
 const mongoose = require('mongoose');
+const tripReminderService = require('./tripReminderService');
 
 const normalizeDate = (value) => {
   const date = new Date(value);
@@ -170,6 +172,13 @@ const createTrip = async (userId, payload) => {
     user: userId
   });
 
+  // Check if this new trip starts within the pre-travel reminder window
+  setImmediate(() => {
+    tripReminderService.checkAndDispatchTripReminders().catch((err) => {
+      console.warn(`[SafeRoute Trip Reminder] Check failed after trip create: ${err.message}`);
+    });
+  });
+
   return formatTrip(trip);
 };
 
@@ -196,6 +205,12 @@ const updateTrip = async (userId, tripId, payload) => {
 
   const tripPayload = validateTripPayload(mergedPayload);
 
+  // If start date changed, reset reminderSent if it's now in the future
+  if (existingTrip.startDate.getTime() !== tripPayload.startDate.getTime()) {
+    existingTrip.reminderSent = false;
+    await TripReminder.deleteOne({ trip: existingTrip._id });
+  }
+
   existingTrip.destination = tripPayload.destination;
   existingTrip.startDate = tripPayload.startDate;
   existingTrip.endDate = tripPayload.endDate;
@@ -204,6 +219,13 @@ const updateTrip = async (userId, tripId, payload) => {
   }
 
   await existingTrip.save();
+
+  // Check if updated trip dates trigger pre-travel reminder
+  setImmediate(() => {
+    tripReminderService.checkAndDispatchTripReminders().catch((err) => {
+      console.warn(`[SafeRoute Trip Reminder] Check failed after trip update: ${err.message}`);
+    });
+  });
 
   return formatTrip(existingTrip);
 };
@@ -221,6 +243,9 @@ const deleteTrip = async (userId, tripId) => {
   if (!trip) {
     throw new AppError('Trip not found.', 404);
   }
+
+  // Clean up any associated trip reminders
+  await TripReminder.deleteMany({ trip: tripId });
 
   return formatTrip(trip);
 };
@@ -286,9 +311,27 @@ const removeTripOption = async (userId, tripId, category, optionId) => {
   return formatTrip(trip);
 };
 
+const getTripById = async (userId, tripId) => {
+  if (!mongoose.isValidObjectId(tripId)) {
+    throw new AppError('Trip not found.', 404);
+  }
+
+  const trip = await Trip.findOne({
+    _id: tripId,
+    user: userId
+  });
+
+  if (!trip) {
+    throw new AppError('Trip not found.', 404);
+  }
+
+  return formatTrip(trip);
+};
+
 module.exports = {
   createTrip,
   deleteTrip,
+  getTripById,
   getTripsByUser,
   removeTripOption,
   saveTripOption,

@@ -51,7 +51,14 @@ router.post(
 
 router.post('/logout', authController.logout);
 router.get('/me', protect, authController.getCurrentUser);
-router.put('/settings', protect, authController.updateSettings);
-router.put('/change-password', protect, authController.changePassword);
+router
+  .route('/settings')
+  .put(protect, authController.updateSettings)
+  .patch(protect, authController.updateSettings);
+
+router
+  .route('/change-password')
+  .put(protect, authController.changePassword)
+  .patch(protect, authController.changePassword);
 
 module.exports = router;

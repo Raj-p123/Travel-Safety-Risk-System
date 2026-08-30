@@ -3380,6 +3380,531 @@ body {
 }
 
 
+
+/* ==========================================================================
+   ALERT SUBSCRIPTIONS & EMAIL NOTIFICATIONS STYLES
+   ========================================================================== */
+
+.alerts-top-tab-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  background: #f1f6fd;
+  border: 1px solid #dce8f8;
+  border-radius: 12px;
+}
+
+.alerts-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 0.45rem 0.95rem;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #52647d;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.alerts-tab-btn:hover {
+  color: #0d6efd;
+}
+
+.alerts-tab-btn.active {
+  background: #0d6efd;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(13, 110, 253, 0.28);
+}
+
+.alerts-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  background: #ff4757;
+  color: #ffffff;
+}
+
+.alerts-tab-badge.subs {
+  background: #10b981;
+}
+
+.subscribed-indicator-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.alert-subscriptions-container {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* Email Notice Card */
+.email-status-notice-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.4rem;
+  background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
+  border: 1px solid #d4e5f9;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(18, 33, 58, 0.03);
+}
+
+.email-status-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #0d6efd;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.email-status-heading {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #12213a;
+  margin: 0 0 0.2rem;
+}
+
+.email-status-desc {
+  font-size: 0.84rem;
+  color: #52647d;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.email-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.email-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  animation: pulseDot 2s infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.2); }
+}
+
+/* Subscription Create Card */
+.subscription-create-card {
+  background: #ffffff;
+  border: 1px solid #e4eefb;
+  border-radius: 16px;
+  padding: 1.35rem;
+  box-shadow: 0 4px 16px rgba(18, 33, 58, 0.04);
+}
+
+.subscription-card-header {
+  margin-bottom: 1.15rem;
+}
+
+.subscription-form {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.subscription-input-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+}
+
+.sub-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sub-input-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #334e68;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.sub-text-input {
+  border-radius: 10px;
+  border: 1px solid #dce8f8;
+  padding: 0.65rem 0.95rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.sub-text-input:focus {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
+}
+
+.quick-destinations-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  background: #f8fbff;
+  padding: 0.6rem 0.9rem;
+  border-radius: 10px;
+  border: 1px dashed #d0e2f9;
+}
+
+.quick-dest-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #627d98;
+}
+
+.quick-dest-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.quick-dest-chip {
+  background: #ffffff;
+  border: 1px solid #cce1fa;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #0d6efd;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.quick-dest-chip:hover {
+  background: #0d6efd;
+  color: #ffffff;
+  border-color: #0d6efd;
+}
+
+.sub-category-pills-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sub-category-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sub-category-chip:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.sub-category-chip.selected {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  color: #1d4ed8;
+}
+
+.sub-cat-icon {
+  font-size: 0.88rem;
+  color: var(--chip-color, #0d6efd);
+}
+
+.check-icon {
+  font-size: 0.74rem;
+  color: #22c55e;
+}
+
+.sub-form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #eef4fc;
+}
+
+.sub-email-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #334e68;
+  cursor: pointer;
+  user-select: none;
+}
+
+.sub-email-toggle input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #0d6efd;
+  cursor: pointer;
+}
+
+.sub-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.4rem;
+  font-weight: 800;
+  border-radius: 10px;
+}
+
+/* Subscriptions List Panel */
+.subscriptions-list-panel {
+  background: #ffffff;
+  border: 1px solid #e4eefb;
+  border-radius: 16px;
+  padding: 1.35rem;
+  box-shadow: 0 4px 16px rgba(18, 33, 58, 0.04);
+}
+
+.subscriptions-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.15rem;
+}
+
+.subs-count-pill {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: #eef5ff;
+  color: #0d6efd;
+  font-size: 0.76rem;
+  font-weight: 900;
+}
+
+.subs-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2.75rem 1.5rem;
+  background: #f8fbff;
+  border: 1px dashed #c9d9ee;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.subscriptions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1rem;
+}
+
+.subscription-item-card {
+  background: #ffffff;
+  border: 1px solid #e4eefb;
+  border-radius: 14px;
+  padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(18, 33, 58, 0.03);
+}
+
+.subscription-item-card:hover {
+  border-color: #bfdbfe;
+  box-shadow: 0 8px 20px rgba(18, 33, 58, 0.06);
+}
+
+.sub-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sub-city-name {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #12213a;
+  margin: 0 0 0.15rem;
+}
+
+.sub-country-code {
+  font-size: 0.88rem;
+  color: #74859b;
+  font-weight: 700;
+}
+
+.sub-meta-line {
+  font-size: 0.75rem;
+  color: #74859b;
+  font-weight: 600;
+}
+
+.sub-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+
+.sub-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.sub-delete-btn {
+  border: 0;
+  background: #fff1f2;
+  color: #e11d48;
+  border: 1px solid #fecdd3;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sub-delete-btn:hover {
+  background: #e11d48;
+  color: #ffffff;
+  border-color: #e11d48;
+}
+
+.sub-card-categories {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sub-categories-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #74859b;
+  text-transform: uppercase;
+}
+
+.sub-card-cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.sub-card-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sub-card-cat-pill.active {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.sub-card-cat-pill.inactive {
+  background: #f8fafc;
+  color: #94a3b8;
+  border-color: #e2e8f0;
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+
+.sub-card-bottom {
+  padding-top: 0.6rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+.sub-email-status {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #52647d;
+}
+
+@media (max-width: 767.98px) {
+  .alerts-top-tab-switcher {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .alerts-tab-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .subscription-input-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .subscriptions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 .alerts-count-pill {
   display: inline-flex;
   align-items: center;
@@ -4791,5 +5316,214 @@ body {
 
   .places-sticky-right {
     justify-content: space-between;
+  }
+}
+
+
+
+/* ==========================================================================
+   REAL-TIME TOAST NOTIFICATIONS (SOCKET.IO)
+   ========================================================================== */
+
+.realtime-toast-container {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+  width: calc(100vw - 48px);
+  pointer-events: none;
+}
+
+.realtime-toast-card {
+  position: relative;
+  display: flex;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  pointer-events: auto;
+  animation: toastSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transition: all 0.2s ease;
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(60px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.realtime-toast-card.critical-alert {
+  border-color: #fca5a5;
+}
+
+.realtime-toast-card.moderate-alert {
+  border-color: #fed7aa;
+}
+
+.toast-left-strip {
+  width: 6px;
+  flex-shrink: 0;
+}
+
+.critical-alert .toast-left-strip {
+  background: linear-gradient(180deg, #dc2626 0%, #ef4444 100%);
+}
+
+.moderate-alert .toast-left-strip {
+  background: linear-gradient(180deg, #ea580c 0%, #f97316 100%);
+}
+
+.toast-content-body {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.toast-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.toast-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: toastPulse 1.5s infinite;
+}
+
+@keyframes toastPulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+  70% { transform: scale(1.1); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+.toast-severity-badge {
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.toast-severity-badge.critical {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.toast-severity-badge.moderate {
+  background: #ffedd5;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.toast-category-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.toast-cat-icon {
+  font-size: 0.75rem;
+}
+
+.toast-close-btn {
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  padding: 2px 4px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  transition: all 0.15s ease;
+}
+
+.toast-close-btn:hover {
+  color: #0f172a;
+  background: #f1f5f9;
+}
+
+.toast-dest-row {
+  font-size: 0.78rem;
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.toast-title {
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #0f172a;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.toast-desc {
+  font-size: 0.8rem;
+  color: #475569;
+  margin: 0;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.toast-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.toast-view-btn {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.toast-view-btn:hover {
+  background: #0d6efd;
+  color: #ffffff;
+  border-color: #0d6efd;
+}
+
+@media (max-width: 575.98px) {
+  .realtime-toast-container {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
   }
 }

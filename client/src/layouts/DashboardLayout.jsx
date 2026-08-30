@@ -5,6 +5,7 @@ import {
   FaBell,
   FaBookmark,
   FaCog,
+  FaExclamationCircle,
   FaExclamationTriangle,
   FaLanguage,
   FaMapMarkedAlt,
@@ -30,6 +31,7 @@ const sidebarItems = [
   ['Alerts & Notifications', FaBell, '/alerts-notifications'],
   ['Saved Places', FaBookmark, '/saved-places'],
   ['Emergency Contacts', FaExclamationTriangle, '/emergency-contacts'],
+  ['Report an Issue', FaExclamationCircle, '/report-issue'],
   ['Profile', FaUserCircle, '/profile'],
   ['Settings', FaCog, '/settings']
 ];
@@ -175,7 +177,13 @@ const DashboardLayout = () => {
           </div>
 
           <div className="topbar-actions">
-            <button aria-label="Notifications" type="button">
+            <button
+              aria-label="Notifications"
+              className="topbar-notif-btn"
+              onClick={() => navigate('/alerts-notifications')}
+              title="View Alerts & Notifications"
+              type="button"
+            >
               <FaBell />
               {unreadCount > 0 && (
                 <span className="notification-dot">{unreadCount}</span>

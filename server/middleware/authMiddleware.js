@@ -35,18 +35,24 @@ const optionalProtect = asyncHandler(async (req, res, next) => {
     return next();
   }
 
-  if (!process.env.JWT_SECRET) {
-    throw new AppError('JWT_SECRET is not configured', 500);
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    req.user = null;
+    return next();
   }
 
-  const decoded = jwt.verify(token, process.env.JWT_SECRET);
-  req.user = await authService.getUserById(decoded.id);
+  try {
+    const decoded = jwt.verify(token, secret);
+    req.user = await authService.getUserById(decoded.id);
+  } catch {
+    req.user = null;
+  }
 
   return next();
 });
 
 const authorize = (...roles) => (req, res, next) => {
-  if (!roles.includes(req.user.role)) {
+  if (!req.user || !roles.includes(req.user.role)) {
     return next(new AppError('You are not allowed to access this resource', 403));
   }
 

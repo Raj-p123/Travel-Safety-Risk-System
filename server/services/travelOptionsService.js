@@ -10,7 +10,7 @@ const OPTION_RADIUS_METERS = 2200;
 const MAX_SELECTED_PLACE_POINTS = 6;
 const DEFAULT_HTTP_HEADERS = {
   'User-Agent': 'SafeRouteTravelPredictionPlatform/1.0 (https://saferoute.app; travel-safety@saferoute.app)',
-  Referer: 'http://localhost:5000'
+  Referer: process.env.CLIENT_URL || 'http://localhost:5000'
 };
 
 const toRadians = (value) => (value * Math.PI) / 180;

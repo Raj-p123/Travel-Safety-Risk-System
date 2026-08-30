@@ -8,6 +8,8 @@ const SavedPlace = require('../models/SavedPlace');
 const Trip = require('../models/Trip');
 const User = require('../models/User');
 const AppError = require('../utils/appError');
+const emailService = require('./emailService');
+const { emitNewAlert } = require('../socket');
 
 const getAdminOverviewStats = async () => {
   const [
@@ -401,6 +403,24 @@ const createAdminAlert = async (adminUserId, alertData) => {
     issuedAt: alertDate
   });
 
+  // Push real-time Socket.IO alert to active subscribers and destination rooms
+  if (newAlert.isActive) {
+    setImmediate(() => {
+      emitNewAlert(newAlert, newAlert.destinationName).catch((err) => {
+        console.error('[SafeRoute Socket Push Error]:', err.message);
+      });
+    });
+  }
+
+  // Asynchronously notify subscribers via email if alert is High or Critical and Active
+  if (newAlert.isActive && (newAlert.severity === 'High' || newAlert.severity === 'Critical')) {
+    setImmediate(() => {
+      emailService.notifySubscribersForAlert(newAlert).catch((err) => {
+        console.error('[SafeRoute Alert Dispatch] Notification dispatch failed:', err.message);
+      });
+    });
+  }
+
   return newAlert;
 };
 
@@ -431,6 +451,25 @@ const updateAdminAlert = async (adminUserId, alertId, alertData) => {
   }
 
   await existingAlert.save();
+
+  // Push real-time Socket.IO alert if active
+  if (existingAlert.isActive) {
+    setImmediate(() => {
+      emitNewAlert(existingAlert, existingAlert.destinationName).catch((err) => {
+        console.error('[SafeRoute Socket Push Error]:', err.message);
+      });
+    });
+  }
+
+  // If updated to active + High/Critical, notify eligible subscribers via email
+  if (existingAlert.isActive && (existingAlert.severity === 'High' || existingAlert.severity === 'Critical')) {
+    setImmediate(() => {
+      emailService.notifySubscribersForAlert(existingAlert).catch((err) => {
+        console.error('[SafeRoute Alert Dispatch] Update notification dispatch failed:', err.message);
+      });
+    });
+  }
+
   return existingAlert;
 };
 

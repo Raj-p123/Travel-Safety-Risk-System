@@ -9,6 +9,7 @@ import {
   FaCheckCircle,
   FaChevronRight,
   FaCity,
+  FaClock,
   FaCloudSun,
   FaDatabase,
   FaEdit,
@@ -28,11 +29,13 @@ import {
   FaPlus,
   FaRedo,
   FaRegCalendarAlt,
+  FaRegComments,
   FaSearch,
   FaServer,
   FaShieldAlt,
   FaSync,
   FaTimes,
+  FaTimesCircle,
   FaToggleOff,
   FaToggleOn,
   FaTrashAlt,
@@ -52,6 +55,10 @@ import {
   getAdminUsers,
   updateAdminAlert
 } from '../services/adminService';
+import {
+  getAdminIssueReports,
+  updateAdminIssueReport
+} from '../services/issueReportService';
 
 const ALERT_CATEGORIES = [
   'Weather',
@@ -287,6 +294,20 @@ const AdminDashboard = () => {
   const [reportsMetricTab, setReportsMetricTab] = useState('users');
   const [isLoadingReports, setIsLoadingReports] = useState(false);
 
+  // User Issue Reports State
+  const [userReportsData, setUserReportsData] = useState({
+    reports: [],
+    stats: { total: 0, pending: 0, reviewing: 0, resolved: 0, rejected: 0 }
+  });
+  const [userReportStatusFilter, setUserReportStatusFilter] = useState('ALL');
+  const [userReportCategoryFilter, setUserReportCategoryFilter] = useState('ALL');
+  const [userReportSearch, setUserReportSearch] = useState('');
+  const [isLoadingUserReports, setIsLoadingUserReports] = useState(false);
+  const [selectedUserReport, setSelectedUserReport] = useState(null);
+  const [reportReviewStatus, setReportReviewStatus] = useState('Pending');
+  const [reportReviewNotes, setReportReviewNotes] = useState('');
+  const [isSavingReportReview, setIsSavingReportReview] = useState(false);
+
   // Alert Form Modal State
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [editingAlertId, setEditingAlertId] = useState(null);
@@ -318,6 +339,27 @@ const AdminDashboard = () => {
       setError(err.response?.data?.message || 'Unable to load administration telemetry.');
     } finally {
       setIsLoadingOverview(false);
+    }
+  };
+
+  const loadUserReports = async () => {
+    setIsLoadingUserReports(true);
+    try {
+      const data = await getAdminIssueReports({
+        status: userReportStatusFilter,
+        category: userReportCategoryFilter,
+        search: userReportSearch
+      });
+      setUserReportsData(
+        data || {
+          reports: [],
+          stats: { total: 0, pending: 0, reviewing: 0, resolved: 0, rejected: 0 }
+        }
+      );
+    } catch {
+      setError('Unable to load user issue reports.');
+    } finally {
+      setIsLoadingUserReports(false);
     }
   };
 
@@ -402,7 +444,43 @@ const AdminDashboard = () => {
     if (adminSection === 'alerts') loadAlerts();
     if (adminSection === 'risk') loadDestinationsMonitoring();
     if (adminSection === 'reports') loadReports();
-  }, [adminSection, alertCategoryFilter, alertSeverityFilter, alertStatusFilter, destinationRiskFilter, reportsTimeframe]);
+    if (adminSection === 'user-reports') loadUserReports();
+  }, [
+    adminSection,
+    alertCategoryFilter,
+    alertSeverityFilter,
+    alertStatusFilter,
+    destinationRiskFilter,
+    reportsTimeframe,
+    userReportStatusFilter,
+    userReportCategoryFilter
+  ]);
+
+  const handleOpenReviewReport = (report) => {
+    setSelectedUserReport(report);
+    setReportReviewStatus(report.status || 'Pending');
+    setReportReviewNotes(report.adminNotes || '');
+  };
+
+  const handleSaveReportReview = async (e) => {
+    e.preventDefault();
+    if (!selectedUserReport) return;
+
+    setIsSavingReportReview(true);
+    try {
+      await updateAdminIssueReport(selectedUserReport.id || selectedUserReport._id, {
+        status: reportReviewStatus,
+        adminNotes: reportReviewNotes
+      });
+      notifySuccess(`Report status updated to ${reportReviewStatus}.`);
+      setSelectedUserReport(null);
+      await loadUserReports();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update issue report.');
+    } finally {
+      setIsSavingReportReview(false);
+    }
+  };
 
   const handleOpenCreateAlert = () => {
     setEditingAlertId(null);
@@ -702,6 +780,15 @@ const AdminDashboard = () => {
           type="button"
         >
           <FaHistory className="me-1" /> Reports & Analytics
+        </button>
+        <button
+          className={`btn btn-sm ${adminSection === 'user-reports' ? 'btn-primary' : 'btn-light border'}`}
+          onClick={() => setAdminSection('user-reports')}
+          type="button"
+        >
+          <FaRegComments className="me-1" /> User Reports {userReportsData?.stats?.pending > 0 && (
+            <span className="badge bg-warning text-dark ms-1">{userReportsData.stats.pending}</span>
+          )}
         </button>
         <button
           className={`btn btn-sm ${adminSection === 'system' ? 'btn-primary' : 'btn-light border'}`}
@@ -1479,6 +1566,204 @@ const AdminDashboard = () => {
         </div>
       )}
 
+      {/* SECTION H: USER ISSUE REPORTS */}
+      {adminSection === 'user-reports' && (
+        <div className="card border-0 shadow-sm rounded-3 p-3 bg-white">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+            <div>
+              <h3 className="h6 fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                <FaRegComments className="text-primary" /> User Issue Reports & Data Feedback
+              </h3>
+              <p className="text-muted small mb-0">
+                Review, investigate, and resolve user-submitted inaccuracy reports and technical problems.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2"
+              onClick={loadUserReports}
+              disabled={isLoadingUserReports}
+            >
+              <FaRedo className={isLoadingUserReports ? 'fa-spin' : ''} /> Refresh Reports
+            </button>
+          </div>
+
+          {/* Quick Metrics Bar */}
+          <div className="row g-2 mb-3">
+            <div className="col-6 col-md">
+              <div className="p-2 border rounded-3 bg-light text-center">
+                <span className="fs-6 fw-bold text-dark d-block">{userReportsData.stats.total}</span>
+                <span className="text-muted small" style={{ fontSize: '0.72rem' }}>Total Reports</span>
+              </div>
+            </div>
+            <div className="col-6 col-md">
+              <div className="p-2 border rounded-3 bg-warning-subtle text-center">
+                <span className="fs-6 fw-bold text-warning-emphasis d-block">{userReportsData.stats.pending}</span>
+                <span className="text-muted small" style={{ fontSize: '0.72rem' }}>Pending</span>
+              </div>
+            </div>
+            <div className="col-6 col-md">
+              <div className="p-2 border rounded-3 bg-primary-subtle text-center">
+                <span className="fs-6 fw-bold text-primary d-block">{userReportsData.stats.reviewing}</span>
+                <span className="text-muted small" style={{ fontSize: '0.72rem' }}>Reviewing</span>
+              </div>
+            </div>
+            <div className="col-6 col-md">
+              <div className="p-2 border rounded-3 bg-success-subtle text-center">
+                <span className="fs-6 fw-bold text-success d-block">{userReportsData.stats.resolved}</span>
+                <span className="text-muted small" style={{ fontSize: '0.72rem' }}>Resolved</span>
+              </div>
+            </div>
+            <div className="col-6 col-md">
+              <div className="p-2 border rounded-3 bg-secondary-subtle text-center">
+                <span className="fs-6 fw-bold text-secondary d-block">{userReportsData.stats.rejected}</span>
+                <span className="text-muted small" style={{ fontSize: '0.72rem' }}>Declined</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Filters & Search */}
+          <div className="row g-2 mb-3 align-items-center">
+            <div className="col-12 col-md-5">
+              <div className="input-group input-group-sm">
+                <span className="input-group-text bg-light text-muted border-end-0">
+                  <FaSearch />
+                </span>
+                <input
+                  type="text"
+                  className="form-control border-start-0"
+                  placeholder="Search by user, title, destination, keyword..."
+                  value={userReportSearch}
+                  onChange={(e) => setUserReportSearch(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="col-6 col-md-4">
+              <select
+                className="form-select form-select-sm"
+                value={userReportCategoryFilter}
+                onChange={(e) => setUserReportCategoryFilter(e.target.value)}
+              >
+                <option value="ALL">All Categories</option>
+                <option value="Incorrect risk information">Incorrect Risk Info</option>
+                <option value="Incorrect destination information">Destination Data Issue</option>
+                <option value="Incorrect alert">Incorrect Alert</option>
+                <option value="Place/data issue">Place / POI Issue</option>
+                <option value="Technical problem">Technical Problem</option>
+              </select>
+            </div>
+
+            <div className="col-6 col-md-3">
+              <select
+                className="form-select form-select-sm"
+                value={userReportStatusFilter}
+                onChange={(e) => setUserReportStatusFilter(e.target.value)}
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Reviewing">Reviewing</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Reports Table */}
+          {isLoadingUserReports ? (
+            <div className="text-center py-5">
+              <div className="spinner-border text-primary spinner-border-sm mb-2" role="status" />
+              <div className="text-muted small">Loading user reports...</div>
+            </div>
+          ) : userReportsData.reports.length === 0 ? (
+            <div className="text-center py-5 text-muted small">
+              <FaInfoCircle className="fs-3 opacity-50 mb-2" />
+              <p className="mb-0">No user reports found matching criteria.</p>
+            </div>
+          ) : (
+            <div className="table-responsive">
+              <table className="table table-hover align-middle mb-0 small">
+                <thead className="table-light">
+                  <tr>
+                    <th>User</th>
+                    <th>Category</th>
+                    <th>Report Summary</th>
+                    <th>Destination</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th className="text-end">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {userReportsData.reports.map((report) => {
+                    const statusClass =
+                      report.status === 'Resolved'
+                        ? 'bg-success-subtle text-success border border-success'
+                        : report.status === 'Reviewing'
+                        ? 'bg-primary-subtle text-primary border border-primary'
+                        : report.status === 'Rejected'
+                        ? 'bg-secondary-subtle text-secondary border border-secondary'
+                        : 'bg-warning-subtle text-warning-emphasis border border-warning';
+
+                    return (
+                      <tr key={report.id || report._id}>
+                        <td>
+                          <div className="fw-bold text-dark">{report.user?.name || 'User'}</div>
+                          <div className="text-muted" style={{ fontSize: '0.75rem' }}>{report.user?.email || 'N/A'}</div>
+                        </td>
+                        <td>
+                          <span className="badge bg-secondary-subtle text-secondary-emphasis border">
+                            {report.category}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="fw-semibold text-dark text-truncate" style={{ maxWidth: '240px' }}>
+                            {report.title}
+                          </div>
+                          <div className="text-muted text-truncate" style={{ maxWidth: '240px', fontSize: '0.75rem' }}>
+                            {report.description}
+                          </div>
+                        </td>
+                        <td>
+                          {report.destination ? (
+                            <span className="badge bg-info-subtle text-info-emphasis border">
+                              📍 {report.destination}
+                            </span>
+                          ) : (
+                            <span className="text-muted">—</span>
+                          )}
+                        </td>
+                        <td className="text-muted" style={{ fontSize: '0.75rem' }}>
+                          {new Date(report.createdAt).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric'
+                          })}
+                        </td>
+                        <td>
+                          <span className={`badge ${statusClass}`} style={{ fontSize: '0.72rem', padding: '3px 7px' }}>
+                            {report.status}
+                          </span>
+                        </td>
+                        <td className="text-end">
+                          <button
+                            type="button"
+                            className="btn btn-outline-primary btn-sm py-1 px-2"
+                            onClick={() => handleOpenReviewReport(report)}
+                          >
+                            <FaEdit className="me-1" /> Review
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* SECTION G: SYSTEM & API STATUS */}
       {adminSection === 'system' && (
         <div className="card border-0 shadow-sm rounded-3 p-3 bg-white">
@@ -1524,6 +1809,134 @@ const AdminDashboard = () => {
             <div><strong>Environment:</strong> Production / Active Node Server</div>
             <div><strong>Runtime Engine:</strong> {systemStatus.nodeVersion}</div>
             <div><strong>Telemetry Timestamp:</strong> {systemStatus.timestamp || new Date().toISOString()}</div>
+          </div>
+        </div>
+      )}
+
+      {/* REVIEW USER ISSUE REPORT MODAL */}
+      {selectedUserReport && (
+        <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }} tabIndex="-1">
+          <div className="modal-dialog modal-dialog-centered modal-lg">
+            <div className="modal-content shadow-lg border-0">
+              <div className="modal-header bg-dark text-white">
+                <h5 className="modal-title h6 fw-bold d-flex align-items-center gap-2">
+                  <FaRegComments /> Review User Issue Report
+                </h5>
+                <button
+                  aria-label="Close"
+                  className="btn-close btn-close-white"
+                  onClick={() => setSelectedUserReport(null)}
+                  type="button"
+                />
+              </div>
+
+              <form onSubmit={handleSaveReportReview}>
+                <div className="modal-body p-4">
+                  {/* User info & report metadata */}
+                  <div className="p-3 bg-light rounded-3 mb-3 border">
+                    <div className="row g-2 small">
+                      <div className="col-md-6">
+                        <span className="text-muted">Submitted By:</span>{' '}
+                        <strong>{selectedUserReport.user?.name}</strong> ({selectedUserReport.user?.email})
+                      </div>
+                      <div className="col-md-6">
+                        <span className="text-muted">Submission Date:</span>{' '}
+                        <strong>
+                          {new Date(selectedUserReport.createdAt).toLocaleString('en-US', {
+                            dateStyle: 'medium',
+                            timeStyle: 'short'
+                          })}
+                        </strong>
+                      </div>
+                      <div className="col-md-6">
+                        <span className="text-muted">Category:</span>{' '}
+                        <span className="badge bg-secondary-subtle text-secondary-emphasis border">
+                          {selectedUserReport.category}
+                        </span>
+                      </div>
+                      <div className="col-md-6">
+                        <span className="text-muted">Destination:</span>{' '}
+                        <strong>{selectedUserReport.destination || 'Not specified'}</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Title & Description */}
+                  <div className="mb-3">
+                    <label className="form-label small fw-bold text-secondary mb-1">Issue Title</label>
+                    <div className="p-2 border rounded bg-light-subtle fw-semibold text-dark">
+                      {selectedUserReport.title}
+                    </div>
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="form-label small fw-bold text-secondary mb-1">User Description</label>
+                    <div className="p-3 border rounded bg-light-subtle text-dark small" style={{ whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>
+                      {selectedUserReport.description}
+                    </div>
+                  </div>
+
+                  {/* Status & Admin Notes */}
+                  <div className="row g-3">
+                    <div className="col-md-5">
+                      <label className="form-label small fw-bold">Update Resolution Status *</label>
+                      <select
+                        className="form-select form-select-sm"
+                        value={reportReviewStatus}
+                        onChange={(e) => setReportReviewStatus(e.target.value)}
+                        required
+                      >
+                        <option value="Pending">Pending (Awaiting investigation)</option>
+                        <option value="Reviewing">Reviewing (Under active review)</option>
+                        <option value="Resolved">Resolved (Addressed / corrected)</option>
+                        <option value="Rejected">Rejected (Declined / invalid report)</option>
+                      </select>
+                    </div>
+
+                    <div className="col-12">
+                      <label className="form-label small fw-bold">
+                        Admin Resolution Notes & Feedback (Visible to user)
+                      </label>
+                      <textarea
+                        className="form-control form-control-sm"
+                        rows="3"
+                        placeholder="e.g. Verified with emergency management bulletins. Risk level updated accordingly."
+                        value={reportReviewNotes}
+                        onChange={(e) => setReportReviewNotes(e.target.value)}
+                        maxLength={2000}
+                      />
+                      <small className="text-muted" style={{ fontSize: '11px' }}>
+                        This note will appear in the user's "My Submitted Reports" dashboard.
+                      </small>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="modal-footer bg-light">
+                  <button
+                    className="btn btn-outline-secondary btn-sm"
+                    onClick={() => setSelectedUserReport(null)}
+                    type="button"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className="btn btn-primary btn-sm d-flex align-items-center gap-2"
+                    disabled={isSavingReportReview}
+                    type="submit"
+                  >
+                    {isSavingReportReview ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+                        Saving...
+                      </>
+                    ) : (
+                      'Save Status & Notes'
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}

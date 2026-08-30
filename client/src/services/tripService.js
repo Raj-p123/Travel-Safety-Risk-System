@@ -5,6 +5,15 @@ export const getTrips = async () => {
   return response.data.data.trips;
 };
 
+export const getTripReminders = async () => {
+  try {
+    const response = await api.get('/trips/reminders');
+    return response.data.data?.reminders || [];
+  } catch {
+    return [];
+  }
+};
+
 export const createTrip = async (trip) => {
   const response = await api.post('/trips', trip);
   return response.data.data.trip;

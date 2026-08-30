@@ -13,9 +13,11 @@ const destinationRoutes = require('./routes/destinationRoutes');
 const disasterRoutes = require('./routes/disasterRoutes');
 const emergencyRoutes = require('./routes/emergencyRoutes');
 const healthRoutes = require('./routes/healthRoutes');
+const issueReportRoutes = require('./routes/issueReportRoutes');
 const newsRoutes = require('./routes/newsRoutes');
 const riskRoutes = require('./routes/riskRoutes');
 const savedPlaceRoutes = require('./routes/savedPlaceRoutes');
+const subscriptionRoutes = require('./routes/subscriptionRoutes');
 const travelOptionsRoutes = require('./routes/travelOptionsRoutes');
 const tripRoutes = require('./routes/tripRoutes');
 const weatherRoutes = require('./routes/weatherRoutes');
@@ -23,9 +25,15 @@ const weatherRoutes = require('./routes/weatherRoutes');
 const app = express();
 
 app.use(helmet());
+const allowedOrigins = process.env.CLIENT_URL
+  ? (process.env.CLIENT_URL.includes(',')
+      ? process.env.CLIENT_URL.split(',').map((s) => s.trim())
+      : process.env.CLIENT_URL)
+  : 'http://localhost:5173';
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: allowedOrigins,
     credentials: true
   })
 );
@@ -53,10 +61,12 @@ app.use('/api/destinations', destinationRoutes);
 app.use('/api/disasters', disasterRoutes);
 app.use('/api/emergency-contacts', emergencyRoutes);
 app.use('/api/health-advisory', healthRoutes);
+app.use('/api/issue-reports', issueReportRoutes);
 app.use('/api/news', newsRoutes);
 app.use('/api/risk', riskRoutes);
 app.use('/api/risks', riskRoutes);
 app.use('/api/saved-places', savedPlaceRoutes);
+app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/travel-options', travelOptionsRoutes);
 app.use('/api/trips', tripRoutes);
 app.use('/api/weather', weatherRoutes);
@@ -85,6 +95,11 @@ app.use((error, req, res, next) => {
       field: validationError.path,
       message: validationError.message
     }));
+  }
+
+  if (error.name === 'CastError') {
+    statusCode = 400;
+    message = `Invalid format for resource identifier`;
   }
 
   if (error.name === 'JsonWebTokenError') {

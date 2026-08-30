@@ -9,6 +9,7 @@ router.use(protect);
 
 router.get('/overview', dashboardController.getOverview);
 router.get('/statistics', dashboardController.getStatistics);
+router.get('/stats', dashboardController.getStatistics);
 router.get('/recent-searches', dashboardController.getRecentSearches);
 router.get('/popular-destinations', dashboardController.getPopularDestinations);
 router.get('/travel-tip', dashboardController.getTravelTip);

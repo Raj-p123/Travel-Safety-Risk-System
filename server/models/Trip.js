@@ -84,6 +84,19 @@ const tripSchema = new mongoose.Schema(
       type: Date,
       required: true
     },
+    status: {
+      type: String,
+      enum: ['active', 'upcoming', 'completed', 'cancelled', 'Active', 'Upcoming', 'Completed', 'Cancelled'],
+      default: 'upcoming'
+    },
+    reminderSent: {
+      type: Boolean,
+      default: false,
+      index: true
+    },
+    reminderSentAt: {
+      type: Date
+    },
     sections: {
       hotels: {
         type: [tripOptionSchema],
@@ -109,5 +122,6 @@ const tripSchema = new mongoose.Schema(
 );
 
 tripSchema.index({ user: 1, startDate: 1 });
+tripSchema.index({ reminderSent: 1, startDate: 1 });
 
 module.exports = mongoose.model('Trip', tripSchema);

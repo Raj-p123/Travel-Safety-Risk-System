@@ -8,4 +8,27 @@ const api = axios.create({
   }
 });
 
+// Attach Authorization Bearer token if present in localStorage
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('saferoute_token');
+    if (token && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// Response interceptor to clean up stale token on 401
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && error.config?.url !== '/auth/me') {
+      localStorage.removeItem('saferoute_token');
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;

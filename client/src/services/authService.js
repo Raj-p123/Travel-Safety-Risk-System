@@ -2,16 +2,26 @@ import api from './api';
 
 export const registerUser = async (payload) => {
   const response = await api.post('/auth/register', payload);
+  if (response.data?.data?.token) {
+    localStorage.setItem('saferoute_token', response.data.data.token);
+  }
   return response.data.data.user;
 };
 
 export const loginUser = async (payload) => {
   const response = await api.post('/auth/login', payload);
+  if (response.data?.data?.token) {
+    localStorage.setItem('saferoute_token', response.data.data.token);
+  }
   return response.data.data.user;
 };
 
 export const logoutUser = async () => {
-  await api.post('/auth/logout');
+  try {
+    await api.post('/auth/logout');
+  } finally {
+    localStorage.removeItem('saferoute_token');
+  }
 };
 
 export const getCurrentUser = async () => {

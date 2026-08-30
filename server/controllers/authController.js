@@ -17,7 +17,8 @@ const sendAuthResponse = (res, statusCode, user) => {
   return res.status(statusCode).json({
     success: true,
     data: {
-      user
+      user,
+      token
     }
   });
 };

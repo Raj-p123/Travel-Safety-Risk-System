@@ -16,6 +16,7 @@ import Login from './pages/Login';
 import MyTrips from './pages/MyTrips';
 import Profile from './pages/Profile';
 import Register from './pages/Register';
+import ReportIssue from './pages/ReportIssue';
 import RiskDashboard from './pages/RiskDashboard';
 import RiskDashboardHome from './pages/RiskDashboardHome';
 import SavedPlaces from './pages/SavedPlaces';
@@ -42,6 +43,7 @@ function App() {
           />
           <Route path="/saved-places" element={<SavedPlaces />} />
           <Route path="/emergency-contacts" element={<EmergencyContacts />} />
+          <Route path="/report-issue" element={<ReportIssue />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
           <Route element={<AdminRoute />}>
