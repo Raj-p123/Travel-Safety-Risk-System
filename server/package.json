@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "build": "npm run build --prefix ../client",
+    "build": "cd ../client && npm install && npm run build",
+    "render-build": "npm install && cd ../client && npm install && npm run build",
+    "postinstall": "cd ../client && npm install && npm run build",
     "dev": "nodemon server.js",
     "seed:admin": "node scripts/seedAdmin.js"
   },

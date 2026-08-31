@@ -98,28 +98,39 @@ app.use('/api/travel-options', travelOptionsRoutes);
 app.use('/api/trips', tripRoutes);
 app.use('/api/weather', weatherRoutes);
 
-// Identify Client Static Build Directory
-const candidateDistPaths = [
-  path.resolve(__dirname, '../client/dist'),
-  path.resolve(__dirname, 'client/dist'),
-  path.resolve(process.cwd(), 'client/dist'),
-  path.resolve(process.cwd(), 'dist')
-];
+// Helper to dynamically resolve client dist directory
+const getClientDistPath = () => {
+  const candidateDistPaths = [
+    path.resolve(__dirname, '../client/dist'),
+    path.resolve(__dirname, 'client/dist'),
+    path.resolve(process.cwd(), 'client/dist'),
+    path.resolve(process.cwd(), '../client/dist'),
+    path.resolve(process.cwd(), 'dist')
+  ];
+  return candidateDistPaths.find((p) => fs.existsSync(p)) || null;
+};
 
-const clientDistPath = candidateDistPaths.find((p) => fs.existsSync(p));
+const initialClientDistPath = getClientDistPath();
 
-if (clientDistPath) {
+if (initialClientDistPath) {
+  console.log(`[SafeRoute Production] Frontend build detected at: ${initialClientDistPath}`);
   // Serve static assets from frontend build
-  app.use(express.static(clientDistPath));
-
-  // SPA fallback for all non-API GET routes
-  app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api')) {
-      return next();
-    }
-    res.sendFile(path.join(clientDistPath, 'index.html'));
-  });
+  app.use(express.static(initialClientDistPath));
+} else {
+  console.warn('[SafeRoute Production] Warning: client/dist not found at startup. Run `npm run build` to compile frontend.');
 }
+
+// SPA fallback for all non-API GET routes (e.g. /, /account, /alerts-notifications, /login, etc.)
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api')) {
+    return next();
+  }
+  const dist = getClientDistPath();
+  if (dist && fs.existsSync(path.join(dist, 'index.html'))) {
+    return res.sendFile(path.join(dist, 'index.html'));
+  }
+  next();
+});
 
 // Handle unknown API routes with JSON 404
 app.use('/api/*', (req, res) => {
@@ -131,8 +142,9 @@ app.use('/api/*', (req, res) => {
 
 // Fallback 404 for unhandled requests
 app.use((req, res) => {
-  if (clientDistPath && req.method === 'GET' && !req.path.startsWith('/api')) {
-    return res.sendFile(path.join(clientDistPath, 'index.html'));
+  const dist = getClientDistPath();
+  if (dist && req.method === 'GET' && !req.path.startsWith('/api') && fs.existsSync(path.join(dist, 'index.html'))) {
+    return res.sendFile(path.join(dist, 'index.html'));
   }
   res.status(404).json({
     success: false,
