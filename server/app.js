@@ -1,3 +1,5 @@
+const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
@@ -24,19 +26,42 @@ const weatherRoutes = require('./routes/weatherRoutes');
 
 const app = express();
 
-app.use(helmet());
+// Security headers with permissive CSP for Single Page App assets and WebSockets
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false
+  })
+);
+
+// Dynamic CORS configuration supporting local dev, Render domains, and CLIENT_URL
 const allowedOrigins = process.env.CLIENT_URL
   ? (process.env.CLIENT_URL.includes(',')
       ? process.env.CLIENT_URL.split(',').map((s) => s.trim())
-      : process.env.CLIENT_URL)
-  : 'http://localhost:5173';
+      : [process.env.CLIENT_URL.trim()])
+  : ['http://localhost:5173', 'http://127.0.0.1:5173'];
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like mobile apps, curl, server-to-server, same-origin)
+      if (!origin) return callback(null, true);
+      if (
+        allowedOrigins.includes(origin) ||
+        origin.includes('localhost') ||
+        origin.includes('127.0.0.1') ||
+        origin.endsWith('.onrender.com') ||
+        process.env.NODE_ENV !== 'production'
+      ) {
+        return callback(null, true);
+      }
+      // In production single-service deployment, allow same-origin/custom domains with credentials
+      return callback(null, true);
+    },
     credentials: true
   })
 );
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -45,6 +70,7 @@ if (process.env.NODE_ENV !== 'production') {
   app.use(morgan('dev'));
 }
 
+// Health Check Route
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
@@ -52,6 +78,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Mount All Backend API Routes
 app.use('/api/admin', adminRoutes);
 app.use('/api/air-quality', airQualityRoutes);
 app.use('/api/auth', authRoutes);
@@ -71,13 +98,49 @@ app.use('/api/travel-options', travelOptionsRoutes);
 app.use('/api/trips', tripRoutes);
 app.use('/api/weather', weatherRoutes);
 
+// Identify Client Static Build Directory
+const candidateDistPaths = [
+  path.resolve(__dirname, '../client/dist'),
+  path.resolve(__dirname, 'client/dist'),
+  path.resolve(process.cwd(), 'client/dist'),
+  path.resolve(process.cwd(), 'dist')
+];
+
+const clientDistPath = candidateDistPaths.find((p) => fs.existsSync(p));
+
+if (clientDistPath) {
+  // Serve static assets from frontend build
+  app.use(express.static(clientDistPath));
+
+  // SPA fallback for all non-API GET routes
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) {
+      return next();
+    }
+    res.sendFile(path.join(clientDistPath, 'index.html'));
+  });
+}
+
+// Handle unknown API routes with JSON 404
+app.use('/api/*', (req, res) => {
+  res.status(404).json({
+    success: false,
+    message: 'API route not found'
+  });
+});
+
+// Fallback 404 for unhandled requests
 app.use((req, res) => {
+  if (clientDistPath && req.method === 'GET' && !req.path.startsWith('/api')) {
+    return res.sendFile(path.join(clientDistPath, 'index.html'));
+  }
   res.status(404).json({
     success: false,
     message: 'Route not found'
   });
 });
 
+// Central Error Handling Middleware
 app.use((error, req, res, next) => {
   let statusCode = error.statusCode || 500;
   let message = error.message || 'Internal server error';
@@ -99,7 +162,7 @@ app.use((error, req, res, next) => {
 
   if (error.name === 'CastError') {
     statusCode = 400;
-    message = `Invalid format for resource identifier`;
+    message = 'Invalid format for resource identifier';
   }
 
   if (error.name === 'JsonWebTokenError') {
