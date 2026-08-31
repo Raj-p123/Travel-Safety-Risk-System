@@ -47,12 +47,22 @@ const logout = asyncHandler(async (req, res) => {
 });
 
 const getCurrentUser = asyncHandler(async (req, res) => {
-  const user = await authService.getUserById(req.user.id);
+  return res.status(200).json({
+    success: true,
+    data: {
+      user: req.user
+    }
+  });
+});
+
+const updateProfile = asyncHandler(async (req, res) => {
+  const user = await authService.updateUserProfile(req.user.id, req.body);
   return res.status(200).json({
     success: true,
     data: {
       user
-    }
+    },
+    message: 'Profile updated successfully'
   });
 });
 
@@ -80,6 +90,7 @@ module.exports = {
   login,
   logout,
   register,
+  updateProfile,
   updateSettings,
   changePassword
 };

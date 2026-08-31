@@ -29,6 +29,16 @@ export const getCurrentUser = async () => {
   return response.data.data.user;
 };
 
+export const getUserProfile = async () => {
+  const response = await api.get('/auth/profile');
+  return response.data.data.user;
+};
+
+export const updateUserProfile = async (payload) => {
+  const response = await api.put('/auth/profile', payload);
+  return response.data.data.user;
+};
+
 export const updateUserSettings = async (payload) => {
   const response = await api.put('/auth/settings', payload);
   return response.data.data.user;

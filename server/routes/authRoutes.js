@@ -51,6 +51,65 @@ router.post(
 
 router.post('/logout', authController.logout);
 router.get('/me', protect, authController.getCurrentUser);
+
+router
+  .route('/profile')
+  .get(protect, authController.getCurrentUser)
+  .put(
+    protect,
+    [
+      body('name')
+        .optional()
+        .trim()
+        .notEmpty()
+        .withMessage('Name cannot be empty')
+        .isLength({ min: 2, max: 80 })
+        .withMessage('Name must be between 2 and 80 characters'),
+      body('country').optional().trim(),
+      body('phone').optional().trim(),
+      body('dateOfBirth').optional().trim(),
+      body('gender').optional().trim(),
+      body('address').optional().trim(),
+      body('bio')
+        .optional()
+        .trim()
+        .isLength({ max: 500 })
+        .withMessage('Bio cannot exceed 500 characters'),
+      body('travelPreferences')
+        .optional()
+        .trim()
+        .isLength({ max: 500 })
+        .withMessage('Travel preferences cannot exceed 500 characters'),
+      body('avatar').optional().trim()
+    ],
+    validateRequest,
+    authController.updateProfile
+  )
+  .patch(
+    protect,
+    [
+      body('name')
+        .optional()
+        .trim()
+        .notEmpty()
+        .withMessage('Name cannot be empty')
+        .isLength({ min: 2, max: 80 })
+        .withMessage('Name must be between 2 and 80 characters'),
+      body('bio')
+        .optional()
+        .trim()
+        .isLength({ max: 500 })
+        .withMessage('Bio cannot exceed 500 characters'),
+      body('travelPreferences')
+        .optional()
+        .trim()
+        .isLength({ max: 500 })
+        .withMessage('Travel preferences cannot exceed 500 characters')
+    ],
+    validateRequest,
+    authController.updateProfile
+  );
+
 router
   .route('/settings')
   .put(protect, authController.updateSettings)

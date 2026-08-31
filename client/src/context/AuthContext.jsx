@@ -11,7 +11,8 @@ import {
   getCurrentUser,
   loginUser,
   logoutUser,
-  registerUser
+  registerUser,
+  updateUserProfile
 } from '../services/authService';
 
 const AuthContext = createContext(null);
@@ -53,6 +54,12 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
+  const updateProfile = async (payload) => {
+    const updatedUser = await updateUserProfile(payload);
+    setUser(updatedUser);
+    return updatedUser;
+  };
+
   const value = useMemo(
     () => ({
       isAuthenticated: Boolean(user),
@@ -61,6 +68,8 @@ export const AuthProvider = ({ children }) => {
       logout,
       refreshUser,
       register,
+      setUser,
+      updateProfile,
       user
     }),
     [isLoading, user, refreshUser]

@@ -21,20 +21,14 @@ import {
 } from 'react-icons/fa';
 
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
 import { changeUserPassword, updateUserSettings } from '../services/authService';
-
-const applyTheme = (themeChoice) => {
-  let effective = themeChoice;
-  if (themeChoice === 'system') {
-    effective = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-  document.documentElement.setAttribute('data-bs-theme', effective);
-  document.documentElement.setAttribute('data-theme', effective);
-  localStorage.setItem('safroute_theme', themeChoice);
-};
 
 const Settings = () => {
   const { user, refreshUser } = useAuth();
+  const { themeMode, setThemeMode } = useTheme();
+  const { t } = useLanguage();
 
   const [activeTab, setActiveTab] = useState('account');
   const [isSavingAccount, setIsSavingAccount] = useState(false);
@@ -92,11 +86,10 @@ const Settings = () => {
         tripUpdates: user.notifications?.tripUpdates ?? true
       });
 
-      const savedTheme = user.theme || localStorage.getItem('safroute_theme') || 'system';
+      const savedTheme = themeMode || user.theme || localStorage.getItem('safroute_theme') || 'system';
       setSelectedTheme(savedTheme);
-      applyTheme(savedTheme);
     }
-  }, [user]);
+  }, [user, themeMode]);
 
   const showToast = (type, message) => {
     setFeedback({ type, message });
@@ -152,7 +145,7 @@ const Settings = () => {
   // Handle Theme Change
   const handleThemeChange = async (themeChoice) => {
     setSelectedTheme(themeChoice);
-    applyTheme(themeChoice);
+    setThemeMode(themeChoice);
 
     try {
       await updateUserSettings({ theme: themeChoice });

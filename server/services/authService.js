@@ -3,11 +3,18 @@ const AppError = require('../utils/appError');
 
 const sanitizeUser = (user) => ({
   id: user._id,
+  _id: user._id,
   name: user.name,
   email: user.email,
   role: user.role,
+  avatar: user.avatar || '',
   country: user.country || 'India',
   phone: user.phone || '',
+  dateOfBirth: user.dateOfBirth || '',
+  gender: user.gender || '',
+  address: user.address || '',
+  bio: user.bio || '',
+  travelPreferences: user.travelPreferences || '',
   theme: user.theme || 'system',
   notifications: user.notifications || {
     emailAlerts: true,
@@ -67,34 +74,85 @@ const getUserById = async (userId) => {
   return sanitizeUser(user);
 };
 
-const updateUserSettings = async (userId, updateData) => {
+const updateUserProfile = async (userId, updateData) => {
   const user = await User.findById(userId);
 
   if (!user) {
     throw new AppError('User not found', 404);
   }
 
-  if (updateData.name !== undefined) user.name = updateData.name.trim();
-  if (updateData.country !== undefined) user.country = updateData.country.trim();
-  if (updateData.phone !== undefined) user.phone = updateData.phone.trim();
-  if (updateData.theme !== undefined) user.theme = updateData.theme;
+  if (updateData.name !== undefined) {
+    const trimmed = String(updateData.name).trim();
+    if (!trimmed) {
+      throw new AppError('Name cannot be empty', 400);
+    }
+    user.name = trimmed;
+  }
+
+  if (updateData.avatar !== undefined) {
+    user.avatar = String(updateData.avatar).trim();
+  }
+
+  if (updateData.country !== undefined) {
+    user.country = String(updateData.country).trim();
+  }
+
+  if (updateData.phone !== undefined) {
+    user.phone = String(updateData.phone).trim();
+  }
+
+  if (updateData.dateOfBirth !== undefined) {
+    user.dateOfBirth = String(updateData.dateOfBirth).trim();
+  }
+
+  if (updateData.gender !== undefined) {
+    user.gender = String(updateData.gender).trim();
+  }
+
+  if (updateData.address !== undefined) {
+    user.address = String(updateData.address).trim();
+  }
+
+  if (updateData.bio !== undefined) {
+    user.bio = String(updateData.bio).trim();
+  }
+
+  if (updateData.travelPreferences !== undefined) {
+    user.travelPreferences = String(updateData.travelPreferences).trim();
+  }
+
+  if (updateData.theme !== undefined) {
+    user.theme = updateData.theme;
+  }
 
   if (updateData.notifications) {
     user.notifications = {
-      ...user.notifications?.toObject?.() || {},
+      ...(user.notifications?.toObject?.() || user.notifications || {}),
       ...updateData.notifications
     };
   }
 
   if (updateData.emergencyContact) {
     user.emergencyContact = {
-      ...user.emergencyContact?.toObject?.() || {},
-      ...updateData.emergencyContact
+      ...(user.emergencyContact?.toObject?.() || user.emergencyContact || {}),
+      ...(updateData.emergencyContact.name !== undefined && {
+        name: String(updateData.emergencyContact.name).trim()
+      }),
+      ...(updateData.emergencyContact.relationship !== undefined && {
+        relationship: String(updateData.emergencyContact.relationship).trim()
+      }),
+      ...(updateData.emergencyContact.phone !== undefined && {
+        phone: String(updateData.emergencyContact.phone).trim()
+      })
     };
   }
 
   await user.save();
   return sanitizeUser(user);
+};
+
+const updateUserSettings = async (userId, updateData) => {
+  return updateUserProfile(userId, updateData);
 };
 
 const changeUserPassword = async (userId, { currentPassword, newPassword }) => {
@@ -128,6 +186,7 @@ module.exports = {
   loginUser,
   registerUser,
   sanitizeUser,
+  updateUserProfile,
   updateUserSettings,
   changeUserPassword
 };

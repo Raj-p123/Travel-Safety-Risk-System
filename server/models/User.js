@@ -29,6 +29,10 @@ const userSchema = new mongoose.Schema(
       enum: ['user', 'admin'],
       default: 'user'
     },
+    avatar: {
+      type: String,
+      default: ''
+    },
     country: {
       type: String,
       default: 'India',
@@ -38,6 +42,33 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
       trim: true
+    },
+    dateOfBirth: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    gender: {
+      type: String,
+      enum: ['male', 'female', 'other', 'prefer_not_to_say', ''],
+      default: ''
+    },
+    address: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    bio: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: [500, 'Bio cannot exceed 500 characters']
+    },
+    travelPreferences: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: [500, 'Travel preferences cannot exceed 500 characters']
     },
     theme: {
       type: String,

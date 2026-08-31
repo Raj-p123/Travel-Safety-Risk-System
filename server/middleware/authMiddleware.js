@@ -18,9 +18,25 @@ const protect = asyncHandler(async (req, res, next) => {
     throw new AppError('JWT_SECRET is not configured', 500);
   }
 
-  const decoded = jwt.verify(token, process.env.JWT_SECRET);
-  req.user = await authService.getUserById(decoded.id);
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (err) {
+    throw new AppError('Invalid or expired authentication token', 401);
+  }
 
+  let user;
+  try {
+    user = await authService.getUserById(decoded.id);
+  } catch (err) {
+    throw new AppError('The user belonging to this token no longer exists', 401);
+  }
+
+  if (!user) {
+    throw new AppError('The user belonging to this token no longer exists', 401);
+  }
+
+  req.user = user;
   return next();
 });
 
