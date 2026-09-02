@@ -1,19 +1,44 @@
 import { io } from 'socket.io-client';
 
-const getSocketUrl = () => {
-  if (import.meta.env.VITE_SOCKET_URL) {
-    return import.meta.env.VITE_SOCKET_URL;
-  }
-  if (import.meta.env.VITE_API_BASE_URL) {
-    return import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, '');
-  }
-  if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '');
-  }
-  if (import.meta.env.PROD && typeof window !== 'undefined') {
+export const getSocketUrl = () => {
+  const isBrowser = typeof window !== 'undefined';
+  const isLocalhost =
+    isBrowser &&
+    (window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname === '::1');
+
+  // In browser on any remote host (e.g. Render https://travel-safety-risk-system.onrender.com):
+  // ALWAYS connect to current origin unless an explicit non-localhost remote URL is provided.
+  if (isBrowser && !isLocalhost) {
+    const configuredUrl =
+      import.meta.env.VITE_SOCKET_URL ||
+      (import.meta.env.VITE_API_BASE_URL
+        ? import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, '')
+        : null);
+    if (
+      configuredUrl &&
+      !configuredUrl.includes('localhost') &&
+      !configuredUrl.includes('127.0.0.1')
+    ) {
+      return configuredUrl;
+    }
     return window.location.origin;
   }
-  return 'http://localhost:5000';
+
+  // In production build:
+  if (import.meta.env.PROD && isBrowser) {
+    return window.location.origin;
+  }
+
+  // In local development:
+  return (
+    import.meta.env.VITE_SOCKET_URL ||
+    (import.meta.env.VITE_API_BASE_URL
+      ? import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, '')
+      : null) ||
+    'http://localhost:5000'
+  );
 };
 
 const SOCKET_URL = getSocketUrl();
