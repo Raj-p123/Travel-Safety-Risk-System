@@ -1,51 +1,15 @@
 import axios from 'axios';
 
-export const getApiBaseUrl = () => {
-  const isBrowser = typeof window !== 'undefined';
-  const isLocalhost =
-    isBrowser &&
-    (window.location.hostname === 'localhost' ||
-      window.location.hostname === '127.0.0.1' ||
-      window.location.hostname === '::1');
-
-  // In browser on any remote host (e.g. Render production https://travel-safety-risk-system.onrender.com):
-  // ALWAYS use relative '/api' unless an explicit non-localhost remote URL is provided.
-  // Never allow localhost in production browser sessions.
-  if (isBrowser && !isLocalhost) {
-    const configuredUrl =
-      import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL;
-    if (
-      configuredUrl &&
-      !configuredUrl.includes('localhost') &&
-      !configuredUrl.includes('127.0.0.1')
-    ) {
-      return configuredUrl;
-    }
-    return '/api';
-  }
-
-  // In production build (e.g. during Vite build or SSR):
-  if (import.meta.env.PROD) {
-    const configuredUrl =
-      import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL;
-    if (
-      configuredUrl &&
-      !configuredUrl.includes('localhost') &&
-      !configuredUrl.includes('127.0.0.1')
-    ) {
-      return configuredUrl;
-    }
-    return '/api';
-  }
-
-  // In local development (Vite dev server at localhost:5173):
-  const localConfigured =
-    import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL;
-  return localConfigured || 'http://localhost:5000/api';
-};
+// In production (Render single-service deployment):
+// The API is ALWAYS served from the same origin under '/api'.
+// In development (Vite dev server on :5173):
+// Requests go to 'http://localhost:5000/api'.
+const API_BASE_URL = import.meta.env.DEV
+  ? (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api')
+  : '/api';
 
 const api = axios.create({
-  baseURL: getApiBaseUrl(),
+  baseURL: API_BASE_URL,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json'

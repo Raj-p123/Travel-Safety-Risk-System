@@ -1,47 +1,10 @@
 import { io } from 'socket.io-client';
 
-export const getSocketUrl = () => {
-  const isBrowser = typeof window !== 'undefined';
-  const isLocalhost =
-    isBrowser &&
-    (window.location.hostname === 'localhost' ||
-      window.location.hostname === '127.0.0.1' ||
-      window.location.hostname === '::1');
-
-  // In browser on any remote host (e.g. Render https://travel-safety-risk-system.onrender.com):
-  // ALWAYS connect to current origin unless an explicit non-localhost remote URL is provided.
-  if (isBrowser && !isLocalhost) {
-    const configuredUrl =
-      import.meta.env.VITE_SOCKET_URL ||
-      (import.meta.env.VITE_API_BASE_URL
-        ? import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, '')
-        : null);
-    if (
-      configuredUrl &&
-      !configuredUrl.includes('localhost') &&
-      !configuredUrl.includes('127.0.0.1')
-    ) {
-      return configuredUrl;
-    }
-    return window.location.origin;
-  }
-
-  // In production build:
-  if (import.meta.env.PROD && isBrowser) {
-    return window.location.origin;
-  }
-
-  // In local development:
-  return (
-    import.meta.env.VITE_SOCKET_URL ||
-    (import.meta.env.VITE_API_BASE_URL
-      ? import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, '')
-      : null) ||
-    'http://localhost:5000'
-  );
-};
-
-const SOCKET_URL = getSocketUrl();
+// In production, connect to the current origin (window.location.origin).
+// In development (Vite dev server), connect to localhost:5000.
+const SOCKET_URL = import.meta.env.DEV
+  ? (import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000')
+  : (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '');
 
 let socket = null;
 
